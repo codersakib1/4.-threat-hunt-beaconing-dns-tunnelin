@@ -1,0 +1,4 @@
+*.csv
+!detections/dns_tunnel_allowlist.csv
+__pycache__/
+.DS_Store

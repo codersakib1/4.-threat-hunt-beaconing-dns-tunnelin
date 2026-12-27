@@ -1,0 +1,8 @@
+index=dns earliest=-7d@d latest=@d
+| rex field=query "^(?<sub>.+)\.(?<domain>[^.]+\.[^.]+)$"
+| eval qlen=len(query), is_txt=if(in(query_type,"TXT","NULL"),1,0)
+| bin _time span=1h
+| stats count as queries dc(sub) as uniq_subs avg(qlen) as avg_len avg(is_txt) as txt_ratio
+    by _time src_ip domain
+| where uniq_subs>=100 AND avg_len>=50
+| sort - txt_ratio uniq_subs

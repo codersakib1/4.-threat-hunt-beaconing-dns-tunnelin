@@ -1,0 +1,1 @@
+source.ip : "10.20.4.68" and (destination.domain : "cdn-metrics.example" or dns.question.registered_domain : "sync-node.example")

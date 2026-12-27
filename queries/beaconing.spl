@@ -1,0 +1,13 @@
+index=proxy earliest=-7d@d latest=@d
+| eventstats dc(src_ip) as host_count by dest_host
+| where host_count<=3
+| sort 0 src_ip dest_host _time
+| streamstats current=f last(_time) as prev_time by src_ip dest_host
+| eval gap=_time-prev_time
+| stats count median(gap) as median_gap perc25(gap) as p25 perc75(gap) as p75
+    sum(bytes_out) as total_out min(_time) as first_seen max(_time) as last_seen
+    by src_ip dest_host host_count
+| eval spread=round((p75-p25)/median_gap,2), span_h=round((last_seen-first_seen)/3600,1)
+| where count>=200 AND span_h>=24 AND spread<0.35
+| convert ctime(first_seen) ctime(last_seen)
+| sort spread

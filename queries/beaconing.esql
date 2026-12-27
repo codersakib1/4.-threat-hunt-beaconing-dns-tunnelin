@@ -1,0 +1,11 @@
+FROM logs-proxy-*
+| WHERE @timestamp >= NOW() - 7 days
+| EVAL hour = DATE_TRUNC(1 hour, @timestamp)
+| STATS hits = COUNT(*) BY source.ip, destination.domain, hour
+| STATS active_hours = COUNT(*), avg_hits = AVG(hits), sd_hits = STD_DEV(hits)
+    BY source.ip, destination.domain
+| STATS host_count = COUNT(*), src = VALUES(source.ip),
+    active_hours = MAX(active_hours), avg_hits = MAX(avg_hits),
+    cv = MIN(sd_hits / avg_hits) BY destination.domain
+| WHERE host_count <= 3 AND active_hours >= 24 AND cv < 0.3
+| SORT cv ASC

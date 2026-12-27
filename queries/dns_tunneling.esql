@@ -1,0 +1,10 @@
+FROM logs-dns-*
+| WHERE @timestamp >= NOW() - 7 days
+| EVAL hour = DATE_TRUNC(1 hour, @timestamp),
+    qlen = LENGTH(dns.question.name),
+    is_txt = CASE(dns.question.type IN ("TXT", "NULL"), 1, 0)
+| STATS queries = COUNT(*), uniq_subs = COUNT_DISTINCT(dns.question.subdomain),
+    avg_len = AVG(qlen), txt_ratio = AVG(is_txt)
+    BY hour, source.ip, dns.question.registered_domain
+| WHERE uniq_subs >= 100 AND avg_len >= 50
+| SORT txt_ratio DESC, uniq_subs DESC
